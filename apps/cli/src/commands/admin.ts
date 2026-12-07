@@ -62,7 +62,7 @@ export interface PricingUpdateDeps {
   source?: string
   /** Upstream price map; overridden only by tests and mirrors (§9). */
   url?: string
-  /** Stands in for `globalThis.fetch` so the refresh path is testable offline. */
+  /** Stands in for the global fetch so the refresh path is testable offline. */
   fetchImpl?: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
   now?: () => number
 }

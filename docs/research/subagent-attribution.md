@@ -118,7 +118,7 @@ Mode B 就是这条规则被设计出来时服务的形态（旧版本内联侧�
   - `agent-subagent-fk-override.jsonl`：启发式只能猜中较早的 `tu-fk-wrong`，而 `tu-fk-true` 的 result 用外键证明父是后者 → 断言 `start.parent_source='heuristic'`、`end.parent_source='foreign-key'` 且 `end.parentEventId === 真实 spawn.id`（钉住"证明优先于猜测"的优先级）；
   - `agent-subagent-fk-separate-source.jsonl`：现网形态（侧链记录在别的源，本流没有 `subagent.start`）→ 断言 `subagent.end` 仍精确挂上；
   - `agent-subagent-chain.jsonl` 补断言（外键与启发式同源、结论一致），孤儿链用例补 `parent_source='none'`。
-- 结果：`adapters/claude-code` 74 tests 全绿，22 个既有快照**一字未改**（外键与启发式在 fixture 里同解，故无回归）；全库 `vitest run` 仅 `apps/cli/test/doctor*.e2e`/`commands.e2e` 有失败，内容是 `detect` 的 temp-root 路径与 capability 目录文案（他人在飞的 `apps/cli` 改动），与本改动无关。
+- 结果：`adapters/claude-code` 74 tests 全绿，22 个既有快照**一字未改**（外键与启发式在 fixture 里同解，故无回归）；全库 `vitest run` 仅 `apps/cli/test/doctor*.e2e.test.ts`/`commands.e2e.test.ts` 有失败，内容是 `detect` 的 temp-root 路径与 capability 目录文案（他人在飞的 `apps/cli` 改动），与本改动无关。
 
 ## 7. 仍然剩下的不确定性（诚实边界）
 
