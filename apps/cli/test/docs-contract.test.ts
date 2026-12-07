@@ -135,15 +135,28 @@ describe('docs/plan-v2.md claims', () => {
 })
 
 describe('references point at files that exist', () => {
-  /** A tiny glob: only `*` inside a basename, and `**` meaning "the directory itself". */
+  /** A tiny glob: `*` in any segment, and `**` meaning "this directory and below". */
   const resolves = (path: string): boolean => {
     if (path.includes('node_modules')) return true // gitignored tooling, absent in a fresh clone
     if (path.endsWith('/**')) return existsSync(join(ROOT, path.slice(0, -3)))
-    if (!path.includes('*')) return existsSync(join(ROOT, path))
-    const dir = join(ROOT, path.slice(0, path.lastIndexOf('/')))
-    if (!existsSync(dir) || !statSync(dir).isDirectory()) return false
-    const pattern = new RegExp(`^${path.slice(path.lastIndexOf('/') + 1).replace(/\./g, '\\.').replace(/\*/g, '.*')}$`)
-    return readdirSync(dir).some((entry) => pattern.test(entry))
+    const segments = path.split('/')
+    let current = [ROOT]
+    for (const segment of segments) {
+      if (segment === '') continue
+      const next: string[] = []
+      for (const dir of current) {
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) continue
+        if (!segment.includes('*')) {
+          next.push(join(dir, segment))
+        } else {
+          const pattern = new RegExp(`^${segment.replace(/\./g, '\\.').replace(/\*/g, '.*')}$`)
+          for (const entry of readdirSync(dir)) if (pattern.test(entry)) next.push(join(dir, entry))
+        }
+      }
+      current = next
+      if (current.length === 0) return false
+    }
+    return current.some((p) => existsSync(p))
   }
 
   const markdown = [

@@ -101,5 +101,7 @@ pnpm -F @agentlens/web build   # the bundle, which is a separate guarantee
 
 Layout, dependency arrows (`adapters → event-model`, `cli/web → query → storage`,
 adapters never referencing each other — enforced by
-`packages/event-model/test/dependency-arrows.test.ts`) and the milestone plan are in
-`docs/plan-v2.md` §5 and §15.
+`packages/event-model/test/dependency-arrows.test.ts`) and the design constraints are in
+`docs/plan-v2.md`. What this README and that file claim about the code — the adapter
+roster, the command surface, the port, the closed enums, every cited path — is asserted
+by `apps/cli/test/docs-contract.test.ts`, so the docs cannot quietly drift.

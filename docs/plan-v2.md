@@ -92,7 +92,7 @@ v1 把 token、cost 和消息内容暗示放在同一张 `events` 表。这会�
 
 
 
-> **聚合不变量（实测，最高优先级）**：token 一律按 `MAX(...) GROUP BY request_id` 汇总，**绝不允许对 events 直接 `SUM`**。`generation.end` 每请求只应有一条承载 usage 的行（Adapter 去重），但查询层仍必须用 `request_id` 兜底，防止某个 Adapter 漏做去重时数字静默翻倍。§7 查询器与 M1 的验收测试都要覆盖这条。
+> **聚合不变量（实测，最高优先级）**：token 折叠永远在 **request 一层** 完成，**绝不允许对 events 直接 `SUM`**。Claude/Qoder 一次响应拆多 block 并重复携带同一份 usage，必须按 `request_id` 取 `MAX`；而折叠口径是 **Adapter 声明的（§18 row 2）**：`request_max` 只对 Claude/Qoder 是对的，Codex 的正确口径是逐次调用的 `last_call_sum`（对累积字段求和会虚高约 1,971×）。`generation.end` 每请求只应有一条承载 usage 的行（Adapter 去重），但查询层仍必须按声明的口径兜底，防止某个 Adapter 漏做去重时数字静默翻倍。§7 查询器与 `apps/cli/test/reconcile-ccusage.test.ts` 的对账回归都要覆盖这条。
 
 ### 3.2 内容层 `payloads`（可关、可 TTL）
 
