@@ -41,7 +41,9 @@ agl usage --by model --since 7d # the aggregation cube, sliced
 agl sessions --agent codex
 agl session <id>                # ordered timeline
 agl doctor                      # data-trust report: what is missing, folded, refused
-agl tools | skills | mcp | plugins | connectors | subagents | hooks
+agl watch                       # keep scanning as sources change (long-running)
+agl scan [--agent <id>]         # one incremental scan, no server
+agl tools | skills | mcp | plugins | connectors | commands | subagents | hooks
 agl projects                    # one project, seen across agents
 agl export --format jsonl|csv|otel [--push <otlp-url>]
 agl pricing update              # refresh the litellm price snapshot
@@ -55,9 +57,10 @@ agl prune --older-than 90d
 
 ## Where your data goes
 
-`~/.agentlens/agentlens.db`, unless `--db` says otherwise. Nothing leaves the machine:
-no telemetry, no network calls. `agl export --push` is the one command that sends data
-out, and only to a URL you pass.
+`~/.agentlens/agentlens.db`, unless `--db` says otherwise. Nothing leaves the machine
+except the two calls you start yourself: `agl pricing update` fetches the litellm and
+OpenRouter price snapshots, and `agl export --push` sends data to a URL you pass. There
+is no telemetry. `apps/cli/test/no-egress.test.ts` keeps that list closed.
 
 The **content layer is off by default**. Scanning stores metrics — token counts, models,
 durations, capability names, which tool ran — and not message bodies, prompt snapshots or
@@ -98,5 +101,7 @@ pnpm -F @agentlens/web build   # the bundle, which is a separate guarantee
 
 Layout, dependency arrows (`adapters → event-model`, `cli/web → query → storage`,
 adapters never referencing each other — enforced by
-`packages/event-model/test/dependency-arrows.test.ts`) and the milestone plan are in
-`docs/plan-v2.md` §5 and §15.
+`packages/event-model/test/dependency-arrows.test.ts`) and the design constraints are in
+`docs/plan-v2.md`. What this README and that file claim about the code — the adapter
+roster, the command surface, the port, the closed enums, every cited path — is asserted
+by `apps/cli/test/docs-contract.test.ts`, so the docs cannot quietly drift.
