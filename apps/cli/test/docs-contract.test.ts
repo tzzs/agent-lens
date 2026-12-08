@@ -134,6 +134,12 @@ describe('docs/plan-v2.md claims', () => {
   })
 })
 
+/** Escape a glob segment for RegExp, then let `*` mean "any run of non-separator chars". */
+function globToRegExp(segment: string): RegExp {
+  const escaped = segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`^${escaped.replace(/\\\*/g, '[^/]*')}$`)
+}
+
 describe('references point at files that exist', () => {
   /** A tiny glob: `*` in any segment, and `**` meaning "this directory and below". */
   const resolves = (path: string): boolean => {
@@ -149,7 +155,7 @@ describe('references point at files that exist', () => {
         if (!segment.includes('*')) {
           next.push(join(dir, segment))
         } else {
-          const pattern = new RegExp(`^${segment.replace(/\./g, '\\.').replace(/\*/g, '.*')}$`)
+          const pattern = globToRegExp(segment)
           for (const entry of readdirSync(dir)) if (pattern.test(entry)) next.push(join(dir, entry))
         }
       }
