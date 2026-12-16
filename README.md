@@ -39,6 +39,7 @@ only scan, or `--serve` to force the server even when output is piped.
 agl status                      # discovered agents, source counts, today's totals
 agl usage --by model --since 7d # the aggregation cube, sliced
 agl sessions --agent codex
+agl harness [--agent <id>] [--since 7d]  # per-harness performance + reliability
 agl session <id>                # ordered timeline
 agl doctor                      # data-trust report: what is missing, folded, refused
 agl watch                       # keep scanning as sources change (long-running)

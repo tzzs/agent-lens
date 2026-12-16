@@ -481,6 +481,48 @@ export interface AgentsResponse {
 }
 
 /* ------------------------------------------------------------------ *
+ * Harness performance + reliability
+ * ------------------------------------------------------------------ */
+
+/** A signal is `measured` when the data carries it (a 0 is real) or `no-data` when not. */
+export type HarnessSupport = 'measured' | 'no-data'
+
+/** Mirror of HarnessRow in packages/query/src/harness.ts; the server owns the contract. */
+export interface HarnessRow {
+  agentId: string
+  sessions: number
+  events: number
+  turns: number | null
+  turnsPerSession: number | null
+  tokensPerTurn: number | null
+  toolCallsPerTurn: number | null
+  sessionMsMedian: number | null
+  sessionMsP95: number | null
+  turnGapMedianMs: number | null
+  turnGapP95Ms: number | null
+  toolLatencyMedianMs: number | null
+  toolLatencyP95Ms: number | null
+  toolCalls: number
+  failedToolCalls: number | null
+  toolErrorRate: number | null
+  retries: number | null
+  rateLimitEvents: number | null
+  abortedSessions: number | null
+  endedCleanly: number | null
+  endedAbnormally: number | null
+  openSessions: number | null
+  modelSwitches: number | null
+  compactions: number | null
+  hookFailures: number | null
+  coverage: Record<string, HarnessSupport>
+}
+export interface HarnessResponse {
+  filter: Filter
+  rows: HarnessRow[]
+  generatedAt: number
+}
+
+/* ------------------------------------------------------------------ *
  * Models
  * ------------------------------------------------------------------ */
 
@@ -642,6 +684,7 @@ export const api = {
   capabilities: (params?: FilterParams) => getJSON<CapabilityResponse>('/api/capabilities', params),
   projects: (params?: FilterParams) => getJSON<ProjectsResponse>('/api/projects', params),
   agents: (params?: FilterParams) => getJSON<AgentsResponse>('/api/agents', params),
+  harness: (params?: FilterParams) => getJSON<HarnessResponse>('/api/harness', params),
   models: (params?: FilterParams) => getJSON<ModelsResponse>('/api/models', params),
   doctor: (params?: FilterParams) => getJSON<DoctorReport>('/api/doctor', params),
   coverage: () => getJSON<CoverageReport>('/api/coverage'),

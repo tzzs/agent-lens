@@ -33,6 +33,7 @@ import usage from './catalog/usage.ts'
 import capabilities from './catalog/capabilities.ts'
 import models from './catalog/models.ts'
 import notes from './catalog/notes.ts'
+import harness from './catalog/harness.ts'
 
 /** The two locales this tool speaks. `zh` covers `zh-*`; region tags fold onto it. */
 export type Locale = 'en' | 'zh'
@@ -63,6 +64,7 @@ export const catalog = {
     settings: settings.en,
     comps: comps.en,
     notes: notes.en,
+    harness: harness.en,
     viz: viz.en,
   },
   zh: {
@@ -85,6 +87,7 @@ export const catalog = {
     settings: settings.zh,
     comps: comps.zh,
     notes: notes.zh,
+    harness: harness.zh,
     viz: viz.zh,
   },
 } as const
