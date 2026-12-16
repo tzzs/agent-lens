@@ -48,6 +48,7 @@ export { listSessions, nodePayloads, sessionDetail, sessionDetailOptions, type S
 export { capabilities, catalogSummary, type CapabilityResponse, type CatalogView } from './capabilities.ts'
 export { projects, type ProjectsResponse } from './projects.ts'
 export { agents, type AgentsResponse } from './agents.ts'
+export { harness } from './harness.ts'
 export { models, type ModelsResponse } from './models.ts'
 export { doctor } from './doctor.ts'
 export type { DoctorReport, DoctorAgentRow } from './doctor-types.ts'

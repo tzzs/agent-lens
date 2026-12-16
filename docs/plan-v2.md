@@ -279,6 +279,8 @@ Unix-like，默认可疑地少：`agentlens` 裸命令 = 扫描 + 起服务 + �
 
 `projects` 的输出形状（项目名 + 参与 Agent + 会话数 + token + 成本）见 `apps/cli/test/project-labels.test.ts` 与 Web 的 Projects 页。
 
+`harness` 按 agent 汇总性能与可靠性：轮次、会话时长、轮间隔与工具耗时的 p50/p95、token/轮、工具错误率、重试、429/超时、中断、结束状态、模型切换、上下文压缩、hook 失败；`--agent/--since/--until/--db` 与其他命令一致。它只报告数据支持的信号：适配器日志里没有记录的信号在 Coverage 列点名并显示为 `n/a`，绝不按 0 计。实现只有一份（`packages/query/src/harness.ts`），CLI 与 `/api/harness` 共用。
+
 
 ---
 
@@ -287,6 +289,8 @@ Unix-like，默认可疑地少：`agentlens` 裸命令 = 扫描 + 起服务 + �
 不是"Observability Platform"，是 **Agent Activity Center**。左侧导航：
 
 页面清单见 `apps/web/src/pages/`；定位是 **Agent Activity Center**，不是 Observability Platform。
+
+Harness 页（`/api/harness`）与 `agl harness` 是同一份报告：性能与可靠性两张表，Coverage 列说明哪些信号在该适配器的日志里不可得。
 
 
 页面优先级（= 实施顺序，按 §1 收缩后的主张重排：Session 与 Capability 才是差异，Agent 页最简）：

@@ -13,6 +13,7 @@
   import RangeControls from './components/RangeControls.svelte'
   import Overview from './pages/Overview.svelte'
   import Agents from './pages/Agents.svelte'
+  import Harness from './pages/Harness.svelte'
   import Projects from './pages/Projects.svelte'
   import Sessions from './pages/Sessions.svelte'
   import SessionDetail from './pages/SessionDetail.svelte'
@@ -32,6 +33,7 @@
         { label: $t('shell.navSessions'), path: '/sessions', icon: 'sessions' },
         { label: $t('shell.navProjects'), path: '/projects', icon: 'projects' },
         { label: $t('shell.navAgents'), path: '/agents', icon: 'agents' },
+        { label: $t('shell.navHarness'), path: '/harness', icon: 'usage' },
       ],
     },
     {
@@ -194,6 +196,8 @@
         <Overview />
       {:else if page === 'agents'}
         <Agents />
+      {:else if page === 'harness'}
+        <Harness />
       {:else if page === 'projects'}
         <Projects />
       {:else if page === 'sessions'}

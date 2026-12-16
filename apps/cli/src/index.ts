@@ -19,6 +19,7 @@ import { cmdStatus } from './commands/status.ts'
 import { cmdDoctor } from './commands/doctor.ts'
 import { cmdUsage } from './commands/usage.ts'
 import { cmdSession, cmdSessions } from './commands/sessions.ts'
+import { cmdHarness } from './commands/harness.ts'
 import { cmdCapability, cmdProjects, isCapabilityCommand } from './commands/capabilities.ts'
 import { cmdExport } from './commands/export.ts'
 import { cmdPricing, cmdPrune } from './commands/admin.ts'
@@ -42,6 +43,9 @@ Usage:
                                    §7 cube; --by takes any dim or comma-list of dims,
                                    --no-subagents drops subagent threads from the totals (§18)
   agentlens sessions [--agent --project --limit N]
+  agentlens harness [--agent X] [--since 7d] [--until ...] [--db ...]
+                                   per-agent performance and reliability; a signal the
+                                   adapter never records prints n/a, never 0
   agentlens session <id>           ordered timeline (metrics-only when content layer is off)
   agentlens tools|skills|mcp|plugins|connectors|subagents|hooks
                                    capability views (same cube, capability dims)
@@ -159,6 +163,8 @@ function dispatch(
       return cmdUsage(db, flags, ctx, dbPath)
     case 'sessions':
       return cmdSessions(db, flags, ctx, dbPath)
+    case 'harness':
+      return cmdHarness(db, flags, ctx, dbPath)
     case 'session':
       return cmdSession(db, rest, flags, ctx)
     case 'projects':

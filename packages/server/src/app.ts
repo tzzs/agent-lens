@@ -23,6 +23,7 @@ import { listSessions, nodePayloads, sessionDetail, sessionDetailOptions } from 
 import { capabilities } from './capabilities.ts'
 import { projects } from './projects.ts'
 import { agents } from './agents.ts'
+import { harness } from './harness.ts'
 import { models } from './models.ts'
 import { doctor } from './doctor.ts'
 import { coverageReport } from './coverage.ts'
@@ -167,6 +168,7 @@ export function createApp(deps: ServerDeps): Hono {
   app.get('/api/capabilities', route((c, sp) => capabilities(c, sp)))
   app.get('/api/projects', route((c, sp) => projects(c, sp)))
   app.get('/api/agents', route((c, sp) => agents(c, sp)))
+  app.get('/api/harness', route((c, sp) => harness(c, sp)))
   app.get('/api/models', route((c, sp) => models(c, sp)))
   app.get('/api/doctor', route((c, sp) => doctor(c, sp)))
   app.get('/api/coverage', route((c) => coverageReport(c)))
