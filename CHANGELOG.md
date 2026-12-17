@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/tzzs/agent-lens/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* **harness:** measure agent performance and reliability from session data ([#24](https://github.com/tzzs/agent-lens/issues/24)) ([505203c](https://github.com/tzzs/agent-lens/commit/505203cd78eedd4dcb45b09f8a403dc5d29d9ec8))
+
+
+### Bug Fixes
+
+* **harness:** partition observed session endings and correct metric evidence ([#26](https://github.com/tzzs/agent-lens/issues/26)) ([efa3ad7](https://github.com/tzzs/agent-lens/commit/efa3ad720a902ff247d524bac76f999f3f833af2))
+
 ## [1.2.0](https://github.com/tzzs/agent-lens/compare/v1.1.0...v1.2.0) (2026-10-18)
 
 
