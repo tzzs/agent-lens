@@ -100,6 +100,17 @@ describe('harness performance metrics', () => {
     expect(c.sessionMsMedian).toBe(9_990) // 10_000 - the pre-window event at 10; 9_000 once filtered
   })
 
+
+  it('keeps absent token usage unknown but preserves an explicitly reported zero', () => {
+    const db = seeded([
+      ev('missing', 'a', { type: 'message.assistant' }),
+      ev('zero', 'b', { type: 'message.assistant', usage: usage(0) }),
+    ])
+    expect(row(db, 'missing').tokensPerTurn).toBeNull()
+    expect(row(db, 'zero').tokensPerTurn).toBe(0)
+    db.close()
+  })
+
   it('leaves a percentile null when there are no samples, never 0', () => {
     const db = fixture()
     const x = row(db, 'codex')
@@ -128,7 +139,10 @@ describe('harness reliability metrics', () => {
     const db = fixture()
     const x = row(db, 'codex')
     expect(x.abortedSessions).toBe(1)
-    expect(x.endedCleanly).toBeNull() // codex writes no session.end
+    expect(x.endedCleanly).toBe(0) // an explicit abort is ending-classification evidence
+    expect(x.endedAbnormally).toBe(1)
+    expect(x.openSessions).toBe(0)
+    expect(x.coverage.sessionEnd).toBe('measured')
 
     const o = row(db, 'opencode')
     expect(o.endedCleanly).toBe(1)
@@ -141,6 +155,85 @@ describe('harness reliability metrics', () => {
     expect(c.compactions).toBe(1)
     expect(c.modelSwitches).toBe(1)
     expect(c.rateLimitEvents).toBe(1)
+  })
+
+
+  it('partitions sessions once and distinguishes explicit abort markers from other end errors', () => {
+    const a = 'mixed'
+    const abort = (session: string, timestamp = 1_000) =>
+      ev(a, session, { type: 'error', subtype: 'turn_aborted', status: 'error', timestamp })
+    const end = (session: string, status: AgentEvent['status'] = 'ok') =>
+      ev(a, session, { type: 'session.end', status, timestamp: 2_000 })
+    const db = seeded([
+      abort('abort-only'),
+      abort('abort-then-ok'), end('abort-then-ok'),
+      abort('abort-and-error'), abort('abort-and-error', 1_500), end('abort-and-error', 'error'),
+      end('error-only', 'error'),
+      end('clean'),
+      end('unknown-status', 'unknown'),
+      ev(a, 'no-marker', { type: 'message.assistant' }),
+    ])
+    const r = row(db, a)
+    expect(r.sessions).toBe(7)
+    expect(r.abortedSessions).toBe(3)
+    expect(r.endedCleanly).toBe(1)
+    expect(r.endedAbnormally).toBe(4)
+    expect(r.openSessions).toBe(2)
+    expect(r.endedCleanly! + r.endedAbnormally! + r.openSessions!).toBe(r.sessions)
+    expect(r.coverage.sessionEnd).toBe('measured')
+    expect(r.coverage.aborts).toBe('measured')
+    db.close()
+  })
+
+  it('does not infer an abort from a generic end error or classify a marker-free adapter', () => {
+    const db = seeded([
+      ev('a', 'failed', { type: 'session.end', status: 'error' }),
+      ev('b', 'unobserved', { type: 'message.assistant' }),
+    ])
+    const a = row(db, 'a')
+    expect(a.abortedSessions).toBeNull()
+    expect(a.coverage.aborts).toBe('no-data')
+    expect(a.endedAbnormally).toBe(1)
+    expect(a.openSessions).toBe(0)
+    const b = row(db, 'b')
+    expect(b.endedCleanly).toBeNull()
+    expect(b.endedAbnormally).toBeNull()
+    expect(b.openSessions).toBeNull()
+    expect(b.coverage.sessionEnd).toBe('no-data')
+    db.close()
+  })
+
+  it('recognizes the Pi assistant abort marker, but not a cancelled tool result', () => {
+    const db = seeded([
+      ev('pi', 'aborted', { type: 'message.assistant', subtype: 'aborted', status: 'error' }),
+      ev('pi', 'tool-only', { type: 'tool.result', subtype: 'cancelled', status: 'error', capability: { type: 'tool', name: 'read' } }),
+    ])
+    const r = row(db, 'pi')
+    expect(r.abortedSessions).toBe(1)
+    expect(r.endedAbnormally).toBe(1)
+    expect(r.openSessions).toBe(1)
+    db.close()
+  })
+
+  it('counts completed tool outcomes once rather than treating starts as successful results', () => {
+    const tool = { type: 'tool' as const, name: 'shell' }
+    const db = seeded([
+      ev('a', 's', { type: 'tool.start', capability: tool, status: 'ok', timestamp: 1_000 }),
+      ev('a', 's', { type: 'tool.result', capability: tool, status: 'error', timestamp: 2_000, durationMs: 1_000 }),
+      ev('a', 's', { type: 'tool.start', capability: tool, status: 'ok', timestamp: 3_000 }),
+      ev('a', 's', { type: 'tool.end', capability: tool, status: 'unknown', timestamp: 4_000, durationMs: 500 }),
+      ev('b', 's2', { type: 'tool.start', capability: tool, status: 'ok' }),
+    ])
+    const a = row(db, 'a')
+    expect(a.toolCalls).toBe(2)
+    expect(a.failedToolCalls).toBe(1)
+    expect(a.toolErrorRate).toBe(1)
+    expect(a.toolLatencyP95Ms).toBe(1_000)
+    const b = row(db, 'b')
+    expect(b.toolCalls).toBe(0)
+    expect(b.toolErrorRate).toBeNull()
+    expect(b.coverage.toolStatus).toBe('no-data')
+    db.close()
   })
 
   it('marks absent signals no-data in the coverage map', () => {
@@ -156,6 +249,18 @@ describe('harness reliability metrics', () => {
 })
 
 describe('harness filters', () => {
+
+  it('uses the same relative window for event and folded-token counts', () => {
+    const db = seeded([
+      ev('a', 's', { type: 'message.assistant', timestamp: 39_000, usage: usage(900) }),
+      ev('a', 's', { type: 'message.assistant', timestamp: 41_000, usage: usage(100) }),
+    ])
+    const report = harnessReport(db, { since: '1m' }, { now: 100_000 })
+    expect(report.rows[0]!.turns).toBe(1)
+    expect(report.rows[0]!.tokensPerTurn).toBe(100)
+    db.close()
+  })
+
   it('applies since and agent like the rest of the CLI', () => {
     const db = fixture()
     const rep = harnessReport(db, { since: 1_000, agent: [CLAUDE] })
