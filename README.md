@@ -53,6 +53,8 @@ agl pricing billing set <agent> api|subscription|local
 agl prune --older-than 90d
 ```
 
+Harness reports observed log signals, not a cross-agent performance ranking: assistant events are an adapter-specific proxy, tool errors use completed outcomes, and unknown endings do not mean currently running.
+
 `agl --help` lists every flag. Filters accept names or ids; `--since`/`--until` accept
 `7d`, `24h`, `30m`, `2026-09-01`, `20260901` or ms epoch.
 

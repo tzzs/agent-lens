@@ -30,7 +30,7 @@
   const pair = (p50: number | null, p95: number | null): string =>
     p50 === null && p95 === null ? $t('harness.noData') : `${nil(p50, formatMs)}/${nil(p95, formatMs)}`
   const endings = (r: HarnessRow): string =>
-    r.endedCleanly === null ? $t('harness.noData') : `${r.endedCleanly}/${r.endedAbnormally ?? 0}/${r.openSessions ?? 0}`
+    r.endedCleanly === null ? $t('harness.noData') : `${r.endedCleanly}/${nil(r.endedAbnormally)}/${nil(r.openSessions)}`
   const missing = (r: HarnessRow): string[] => Object.entries(r.coverage).filter(([, s]) => s === 'no-data').map(([k]) => k)
 
   const perfColumns: Column[] = [

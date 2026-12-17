@@ -279,7 +279,12 @@ Unix-like，默认可疑地少：`agentlens` 裸命令 = 扫描 + 起服务 + �
 
 `projects` 的输出形状（项目名 + 参与 Agent + 会话数 + token + 成本）见 `apps/cli/test/project-labels.test.ts` 与 Web 的 Projects 页。
 
-`harness` 按 agent 汇总性能与可靠性：轮次、会话时长、轮间隔与工具耗时的 p50/p95、token/轮、工具错误率、重试、429/超时、中断、结束状态、模型切换、上下文压缩、hook 失败；`--agent/--since/--until/--db` 与其他命令一致。它只报告数据支持的信号：适配器日志里没有记录的信号在 Coverage 列点名并显示为 `n/a`，绝不按 0 计。实现只有一份（`packages/query/src/harness.ts`），CLI 与 `/api/harness` 共用。
+`harness` 按 agent 汇总性能与可靠性：轮次、会话时长、轮间隔与工具耗时的 p50/p95、token/轮、工具错误率、重试、429/超时、中断、结束状态、模型切换、上下文压缩、hook 失败；`--agent/--since/--until/--db` 与其他命令一致。它只报告窗口内有证据的信号：没有记录时在 Coverage 列点名并显示为 `n/a`；没有记录不等于适配器不支持。实现只有一份（`packages/query/src/harness.ts`），CLI 与 `/api/harness` 共用。
+
+Harness 的指标是日志观测值，不是跨 Agent 性能排行榜：
+- 结束分类（同一窗口内）优先级：显式中断标记或 error 状态的 `session.end` → 异常；否则 ok 状态的 `session.end` → 正常；其余 → 未知。三类互斥且有分类证据时合计等于会话数；没有任何结束或中断证据时三项均为 `n/a`。中断数只统计显式中断标记，不把一般结束错误当作中断。Codex 的 `turn_aborted`、Pi assistant 的 `aborted` 标记可能只是曾经中断的一轮，而 OpenCode/ZCode 的 `session.end` 来自归档时间；未知不代表正在运行，已归档不代表任务成功。
+- 工具错误率以已完成的 `tool.result`/`tool.end` 工具结果为样本，排除 `tool.start` 与 unknown 状态；耗时仅统计带 duration 的结果。不同适配器的结果、状态、延迟和日志完备程度仍然不同。
+- API 中 `turns` 保留为 `message.assistant` 事件计数（界面 Asst），并非可比较的用户轮次：Claude Code/Qoder 的有 usage 回复常映射为 `generation.end`，Pi/WorkBuddy 可单独记录 reasoning，Codex 也可记录 agent_message，OpenCode/ZCode 写 assistant rollup。token 分子按 §18 折叠，无 usage 为 `n/a`。会话跨度是窗口内事件首尾时间差，不是模型服务耗时。重试、429/超时、压缩、hook、模型标记也受记录方式影响。
 
 
 ---
