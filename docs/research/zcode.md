@@ -166,7 +166,7 @@ v2/tasks-index.sqlite.tasks.task_id  →  cli/db/db.sqlite.session.id     10/10 
    - **真库复测**：33 个源（5 张表 + 28 份文档）、11,519 事件、**28 条链全部按 `foreign-key` 接通，0 条靠启发式、0 条未决**，`doctor` 那句对 ZCode 说反了的"没有外键可退"随之消失；对账总量仍是 167,593,984 一位不差（新增源没带进任何 token）。
    仍开着的只有一件：`off-peak` / 自动化启用后会不会出现别的父子形态（§八·4）。
 
-6. ✅ **对账回归已进 CI**：`apps/cli/test/reconcile-zcode.test.ts` 把 §15 M3 那条"产品路径自己复现 ccusage"升成回归项，走 `runScan` → WAL 快照 → `insertEvents` → 持久化 `aggregation_policy` → §7 立方体，**不重实现任何分帧/折叠/计价**。两个语料同一条路：**fixture 用例恒跑**（合成 WAL 库 + 常驻写连接，托管 CI 也能跑，并自带独立 oracle——用 JS 直接加总夹具的原始列，验证立方体等于 `input+output` 而"逐字段照搬"会多出缓存那一整份）；**live 用例**在 `~/.zcode` 存在时比对基线的四字段与**逐日**拆分、`includeSubagentThreads:false` 恰减 15,657,611、`cost_source='reported'` 恒 0 行，缺席时在套件名里显式写 `SKIPPED`，不静默。"哪五张表成了源、rollup 一张都没进"本身就是断言。
+6. ✅ **对账回归已进 CI**：`apps/cli/test/reconcile-zcode.test.ts` 把 §15 M3 那条"产品路径自己复现 ccusage"升成回归项，走 `runScan` → WAL 快照 → `insertEvents` → 持久化 `aggregation_policy` → §7 立方体，**不重实现任何分帧/折叠/计价**。两个语料同一条路：**fixture 用例恒跑**（合成 WAL 库 + 常驻写连接，托管 CI 也能跑，并自带独立 oracle——用 JS 直接加总夹具的原始列，验证立方体等于 `input+output` 而"逐字段照搬"会多出缓存那一整份）；**live 用例**在 `~/.zcode` 存在且明确运行 pnpm test:reconcile-live 时才比对基线的四字段与**逐日**拆分、`includeSubagentThreads:false` 恰减 15,657,611、`cost_source='reported'` 恒 0 行，缺席时在套件名里显式写 `SKIPPED`，不静默。"哪五张表成了源、rollup 一张都没进"本身就是断言。
 
 ## 九、端到端对账（已执行，2026-09-22，真库 +  shipped 适配器）
 
@@ -188,7 +188,7 @@ v2/tasks-index.sqlite.tasks.task_id  →  cli/db/db.sqlite.session.id     10/10 
 
 `unknown` 事件 1,617 条的 subtype 分布（`step-finish` 1,355 / `todo_reminder` 188 / `timeline_event` 29 / `timeline` 29 / `background_notification` 10 / `file` 4 / `system_reminder` 2）——注意 `todo_reminder` 的 188 = 94 条 message 行 + 94 条自带 text part，正是 §五 那条"注入有两个载体"的实测形状；`message.user` 只有 178 条而非按 role 直映的 378 条，2.12× 的虚报被规则挡在外面。
 
-**同轮两处补做**（2026-09-22 第二轮）：`session.time_compacting` 从"埋在 `session.start.metadata` 里的一个字段"改成 `context.compact` 事件（与 OpenCode 同形，`PARSER_VERSION` 3；本机 0 行有值，所以这条只有夹具能证），并落了 §15 M3 形态的回归门 `apps/cli/test/reconcile-zcode.test.ts`——fixture 用例恒跑、live 用例自我跳过，两者走同一条 `runScan` → 快照 → `insertEvents` → 持久化 policy → §7 立方体的产品路径。
+**同轮两处补做**（2026-09-22 第二轮）：`session.time_compacting` 从"埋在 `session.start.metadata` 里的一个字段"改成 `context.compact` 事件（与 OpenCode 同形，`PARSER_VERSION` 3；本机 0 行有值，所以这条只有夹具能证），并落了 §15 M3 形态的回归门 `apps/cli/test/reconcile-zcode.test.ts`——fixture 用例恒跑、live 用例须显式启用，两者走同一条 `runScan` → 快照 → `insertEvents` → 持久化 policy → §7 立方体的产品路径。
 
 **第三轮复测（2026-09-23，第 6 个源接上之后）**：同一个真库现在报 **33 个源**（5 张表 + 28 份 `cli/agents/…/metadata.json`）、**11,519 事件**（+28 条 `subagent.end`）、仍 **0 解析失败**；四桶合计**一位不变**（167,593,984）——闭合行自身不带 usage，这正是 §三"只认 `model_usage`"在新增源之后依然成立的直接证据。子代理链 **28/28 按 `foreign-key` 接通、0 靠启发式、0 未决**，`doctor` 关于本 Agent"没有外键可退"的那行随之消失。
 

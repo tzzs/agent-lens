@@ -10,10 +10,11 @@
  * the point: the doc then only has to name what the allowlist already enforces.
  */
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const ROOT = new URL('../../../', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 /** Files allowed to reach the network, each one user-initiated and named in README. */
 const EGRESS_ALLOWED = new Set([
@@ -50,7 +51,7 @@ describe('the only network egress is the one README names', () => {
   it('finds a call site only in the three user-initiated places', () => {
     const offenders = files
       .filter((file) => CALL.test(readFileSync(file, 'utf8')))
-      .map((file) => file.slice(ROOT.length))
+      .map((file) => relative(ROOT, file).split(sep).join('/'))
       .filter((file) => !EGRESS_ALLOWED.has(file))
     expect(offenders).toEqual([])
   })

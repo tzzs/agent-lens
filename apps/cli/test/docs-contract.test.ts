@@ -15,6 +15,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { claudeCodeAdapter } from '@agentlens/adapter-claude-code'
 import { codexAdapter } from '@agentlens/adapter-codex'
@@ -28,7 +29,7 @@ import { defaultDbPath } from '@agentlens/storage'
 import { resolveSince } from '@agentlens/query'
 import { CLI_FLAG_SCHEMA, parseArgs } from '../src/args.ts'
 
-const ROOT = new URL('../../../', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
 const README = read('README.md')
 const PLAN = read('docs/plan-v2.md')
@@ -91,7 +92,7 @@ describe('README claims', () => {
   it('quotes the database path the storage layer defaults to', () => {
     const quoted = /`~\/\.agentlens\/([^`]+)`/.exec(README)?.[1]
     expect(quoted).toBeDefined()
-    expect(defaultDbPath('/home/agent')).toBe(`/home/agent/.agentlens/${quoted}`)
+    expect(defaultDbPath('/home/agent')).toBe(join('/home/agent', '.agentlens', quoted!))
   })
 
   it('only shows --since/--until forms the parser accepts', () => {
