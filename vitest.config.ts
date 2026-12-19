@@ -27,5 +27,6 @@ export default defineConfig({
   test: {
     include: ['packages/*/test/**/*.test.ts', 'adapters/*/test/**/*.test.ts', 'apps/*/test/**/*.test.ts'],
     pool: 'forks',
+    env: { AGENTLENS_TEST_ALLOW_LIVE_LOGS: '0' },
   },
 })

@@ -12,7 +12,7 @@
  *    WAL writer, scanned through `ZCODE_HOME` into a throwaway database. Always runs, so a
  *    hosted CI still certifies ingest → storage → cube → fold for this agent.
  *  - LIVE: this machine's real `~/.zcode`, compared field-by-field and day-by-day with the
- *    committed `ccusage zcode` oracle. Self-skips, conspicuously, when the store is absent.
+ *    committed `ccusage zcode` oracle. Opt-in via test:reconcile-live; skips when the store is absent.
  *
  * The fixture case carries its own oracle: the store's RAW column sums, read back with SQL
  * after the scan. That is what lets the test say "the mapping subtracted the cached share
@@ -271,6 +271,7 @@ describe('zcode shipped-pipeline reconciliation · synthetic store (always runs)
 // ------------------------------------------------------------------ live corpus gate
 
 function liveSkipReason(): string | null {
+  if (process.env.AGENTLENS_TEST_ALLOW_LIVE_LOGS !== '1') return 'live corpus disabled (use test:reconcile-live)'
   try {
     if (!statSync(LIVE_DB).isFile()) return `${redactHome(LIVE_DB, HOME)} is not a file`
     accessSync(LIVE_DB, constants.R_OK)

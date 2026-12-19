@@ -14,9 +14,9 @@
  * ccusage stays a test-only tool and never a product dependency: the oracle is the
  * committed JSON file, so this test never shells out to ccusage.
  *
- * The corpus exists on exactly one machine, so the whole file self-skips when
+ * The live suite is discovered only by pnpm test:reconcile-live. It self-skips when
  * `~/.claude/projects` is absent/unreadable — conspicuously, in the suite name and on
- * stdout (see SKIP_NOTE), never silently. Hosted CI stays green; the reconciliation job,
+ * stdout (see SKIP_NOTE), never silently. The reconciliation job,
  * the mechanised version of "users believe the numbers" (§11), runs where the logs are.
  */
 import { accessSync, constants, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'

@@ -1,7 +1,7 @@
 # M3 reconciliation result — AgentLens vs `ccusage` (regression gate)
 
-Machine-readable gate: `apps/cli/test/reconcile-ccusage.test.ts`
-(`./node_modules/.bin/vitest run apps/cli/test/reconcile-ccusage.test.ts`).
+Machine-readable gate: `apps/cli/test/reconcile-ccusage.live.ts`
+(`./node_modules/.bin/vitest run apps/cli/test/reconcile-ccusage.live.ts`).
 This file records what that gate measured on the machine that owns the corpus, so the
 numbers are auditable without re-running it. De-identified: aggregates only — no prompt
 content, no session ids, no paths beyond the `~/.claude/projects/**/*.jsonl` pattern.
@@ -130,11 +130,10 @@ becoming vacuous. The two other口径 traps stay documented in
 
 ## 5. Where the gate runs
 
-Hosted CI (`pnpm test`) self-skips this file — conspicuously: the skip reason is part of the
-suite name and is printed — because `~/.claude/projects` exists only on this machine. The
-skip condition is: `~/.claude/projects` missing, not a directory, or not readable (plus
-`~/.claude` unreadable). The reconciliation therefore belongs in a job that runs on a
-machine with agent logs; on hosted CI the committed baseline above is the honest fixture.
+Default tests and hosted CI do not discover the live suite. A maintainer runs
+`pnpm test:reconcile-live` explicitly only on a machine authorized to read its agent logs.
+The suite still visibly skips if the local corpus is absent or unreadable. The
+committed baseline above is the hosted CI fixture.
 `~/.claude` is treated strictly as read-only evidence: the scan only reads JSONL, never a
 `.db`/`.sqlite` file, and the database under test lives in a temp directory that is removed
 afterwards.

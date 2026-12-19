@@ -92,7 +92,7 @@ v1 把 token、cost 和消息内容暗示放在同一张 `events` 表。这会�
 
 
 
-> **聚合不变量（实测，最高优先级）**：token 折叠永远在 **request 一层** 完成，**绝不允许对 events 直接 `SUM`**。Claude/Qoder 一次响应拆多 block 并重复携带同一份 usage，必须按 `request_id` 取 `MAX`；而折叠口径是 **Adapter 声明的（§18 row 2）**：`request_max` 只对 Claude/Qoder 是对的，Codex 的正确口径是逐次调用的 `last_call_sum`（对累积字段求和会虚高约 1,971×）。`generation.end` 每请求只应有一条承载 usage 的行（Adapter 去重），但查询层仍必须按声明的口径兜底，防止某个 Adapter 漏做去重时数字静默翻倍。§7 查询器与 `apps/cli/test/reconcile-ccusage.test.ts` 的对账回归都要覆盖这条。
+> **聚合不变量（实测，最高优先级）**：token 折叠永远在 **request 一层** 完成，**绝不允许对 events 直接 `SUM`**。Claude/Qoder 一次响应拆多 block 并重复携带同一份 usage，必须按 `request_id` 取 `MAX`；而折叠口径是 **Adapter 声明的（§18 row 2）**：`request_max` 只对 Claude/Qoder 是对的，Codex 的正确口径是逐次调用的 `last_call_sum`（对累积字段求和会虚高约 1,971×）。`generation.end` 每请求只应有一条承载 usage 的行（Adapter 去重），但查询层仍必须按声明的口径兜底，防止某个 Adapter 漏做去重时数字静默翻倍。§7 查询器与 `apps/cli/test/reconcile-ccusage.live.ts` 的对账回归都要覆盖这条。
 
 ### 3.2 内容层 `payloads`（可关、可 TTL）
 
@@ -176,7 +176,7 @@ v2 初稿断言「Claude Code 会在会话结束后数分钟剥离 usage 字段�
 | 8 | subagent 入口工具名是 **`Agent`**（非 `Task`），侧链带独立 requestId/usage，但**无 agentId↔tool_use.id 外键** | 🟡 中 |
 | 9 | 跨 2.1.x 记录类型已明显漂移（19 种类型，噪声占 24.6%） | 🟠 高 |
 
-对策都落在代码与测试里：`request_id` 入表 + §3.1 聚合不变量 + `apps/cli/test/reconcile-ccusage.test.ts` 的对账回归；`host_id` 身份维度；覆盖度入 `doctor`；`projects.toml` 归并表；`unknown` 兜底 + fixtures。逐条的原始测量见 `docs/research/claude-code.md`。
+对策都落在代码与测试里：`request_id` 入表 + §3.1 聚合不变量 + `apps/cli/test/reconcile-ccusage.live.ts` 的对账回归；`host_id` 身份维度；覆盖度入 `doctor`；`projects.toml` 归并表；`unknown` 兜底 + fixtures。逐条的原始测量见 `docs/research/claude-code.md`。
 
 > 方法论上得到的最重要教训：**"数字悄悄错"的主要来源不是采不到，而是聚合口径。** 第 2 项若未实测发现，第一版上线即会被用户拿 ccusage 对出 87% 的偏差，且方向是虚高——这是最能直接摧毁信任的一种错误。因此 §15 M1 的硬性验收「同一时间区间与 ccusage 对账」**已于 2026-09-21 通过**（四字段 0.0% 偏差，见 §1.5 与 `docs/research/claude-code.md` §五），并已升格为 M3 的 CI 回归项。
 
@@ -399,7 +399,7 @@ Replay · 告警（"agentx 今日成本 +240%"）· 效率分析（按 skill/pha
 
 | 风险 | 影响 | 现在由什么挡住 |
 |---|---|---|
-| **聚合口径错误（多 block 重复 usage）** | 数字虚高（实测 30 天窗口 +80.2%，全量 +87%），方向是"多算钱" | `request_id` 去重入 Schema + 查询层按 request 折叠 + `apps/cli/test/reconcile-ccusage.test.ts` 的对账回归 |
+| **聚合口径错误（多 block 重复 usage）** | 数字虚高（实测 30 天窗口 +80.2%，全量 +87%），方向是"多算钱" | `request_id` 去重入 Schema + 查询层按 request 折叠 + `apps/cli/test/reconcile-ccusage.live.ts` 的对账回归 |
 | **宿主混淆（Desktop 与 CLI 共用日志）** | 最基础的问题都答错 | `host_id` 一等维度（§18 row 6），默认分栏 |
 | 上游日志格式漂移 | 数字悄悄变小/变大，信任崩塌 | `schema_version` + 类型白名单 + 跨版本 fixtures + 不静默失败 + `doctor` 报 unknown 行数 |
 | 上游文件保留导致历史缺失 | 首扫结果被误认为"全貌" | 覆盖度入 `doctor`；UI 明示不完整；`history.jsonl` 补救会话存在性 |
